@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('文章管理 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section class="card">
+        <div class="widget-title">
+            <span>📝 全站文章与置顶管理</span>
+            <a th:href="@{/user/article/new}" class="btn btn-primary btn-sm">+ 发布新文章</a>
+        </div>
+
+        <!-- 筛选与检索表单 -->
+        <form th:action="@{/admin/articles}" method="get"
+              style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
+            <select name="status" class="form-control" style="width:160px;">
+                <option value="">全部状态</option>
+                <option value="PUBLISHED" th:selected="${status == 'PUBLISHED'}">已发布</option>
+                <option value="DRAFT" th:selected="${status == 'DRAFT'}">草稿</option>
+            </select>
+            <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                   style="max-width:280px;" placeholder="按标题关键词检索..."/>
+            <button type="submit" class="btn btn-primary">查询</button>
+            <a th:href="@{/admin/articles}" class="btn btn-outline">重置</a>
+        </form>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>文章标题</th>
+                    <th>作者</th>
+                    <th>专栏</th>
+                    <th>状态</th>
+                    <th>阅读/点赞</th>
+                    <th style="text-align:right;">管理操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="art : ${articlePage.content}">
+                    <td th:text="${art.id}">1</td>
+                    <td>
+                        <a th:href="@{/article/{id}(id=${art.id})}" style="font-weight:700;" th:text="${art.title}">标题</a>
+                        <span th:if="${art.pinned}" class="badge badge-pinned" style="margin-left:4px;">置顶</span>
+                    </td>
+                    <td th:text="${art.author.nickname}">作者</td>
+                    <td th:text="${art.category != null ? art.category.name : '未分类'}">分类</td>
+                    <td>
+                        <span th:if="${art.status.name() == 'PUBLISHED'}" class="badge badge-success">已发布</span>
+                        <span th:if="${art.status.name() == 'DRAFT'}" class="badge badge-warning">草稿</span>
+                    </td>
+                    <td style="font-size:0.84rem;color:#64748b;">
+                        <span th:text="${art.viewCount}">0</span> / <span th:text="${art.likeCount}">0</span>
+                    </td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <form th:action="@{/admin/articles/{id}/toggle-pin(id=${art.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-outline btn-sm"
+                                    th:text="${art.pinned ? '取消置顶' : '置顶'}">置顶</button>
+                        </form>
+                        <form th:action="@{/admin/articles/{id}/toggle-status(id=${art.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-outline btn-sm"
+                                    th:text="${art.status.name() == 'PUBLISHED' ? '转为草稿' : '公开发布'}">状态</button>
+                        </form>
+                        <a th:href="@{/user/article/edit/{id}(id=${art.id})}" class="btn btn-outline btn-sm">编辑</a>
+                        <form th:action="@{/admin/articles/{id}/delete(id=${art.id})}" method="post" style="display:inline;"
+                              onsubmit="return confirm('确认彻底删除该文章及其全部评论吗？');">
+                            <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${articlePage.totalPages > 1}">
+            <a class="page-btn" th:classappend="${articlePage.first} ? 'disabled'"
+               th:href="@{/admin/articles(page=${articlePage.number - 1},status=${status},keyword=${keyword})}">← 上一页</a>
+            <span style="font-size:0.86rem;color:#64748b;">
+                第 <strong th:text="${articlePage.number + 1}">1</strong> / <span th:text="${articlePage.totalPages}">1</span> 页
+            </span>
+            <a class="page-btn" th:classappend="${articlePage.last} ? 'disabled'"
+               th:href="@{/admin/articles(page=${articlePage.number + 1},status=${status},keyword=${keyword})}">下一页 →</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

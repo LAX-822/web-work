@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead(${currentCategory != null ? currentCategory.name : (currentTag != null ? '#' + currentTag.name : '首页')})}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<!-- 顶部横幅区域 -->
+<section class="hero-banner">
+    <div class="container hero-content">
+        <div>
+            <div th:if="${currentCategory != null}">
+                <span class="badge badge-primary" style="margin-bottom:8px;">专栏分类浏览</span>
+                <h1 class="hero-title" th:text="${currentCategory.name}">分类标题</h1>
+                <p class="hero-subtitle" th:text="${currentCategory.description}">分类描述</p>
+            </div>
+            <div th:if="${currentTag != null}">
+                <span class="badge badge-primary" style="margin-bottom:8px;">技术标签聚合</span>
+                <h1 class="hero-title" th:text="'# ' + ${currentTag.name}"># 标签名</h1>
+                <p class="hero-subtitle">包含该技术标签的全部精选公开博文</p>
+            </div>
+            <div th:if="${currentCategory == null and currentTag == null}">
+                <h1 class="hero-title" th:text="${siteName}">云栖技术博客</h1>
+                <p class="hero-subtitle" th:text="${siteSubtitle}">记录代码、思考与成长的个人知识空间</p>
+            </div>
+        </div>
+
+        <div class="hero-stats" th:if="${stats != null}">
+            <div class="hero-stat-item">
+                <span class="hero-stat-num" th:text="${stats.publishedArticles}">0</span>
+                <span class="hero-stat-label">公开博文</span>
+            </div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num" th:text="${stats.totalCategories}">0</span>
+                <span class="hero-stat-label">技术专栏</span>
+            </div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num" th:text="${stats.totalComments}">0</span>
+                <span class="hero-stat-label">互动评论</span>
+            </div>
+            <div class="hero-stat-item">
+                <span class="hero-stat-num" th:text="${stats.totalViews}">0</span>
+                <span class="hero-stat-label">累计阅读</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 主体双栏内容 -->
+<main class="container main-grid">
+    <section>
+        <!-- 搜索或筛选状态提示条 -->
+        <div class="card" th:if="${(keyword != null and !keyword.isBlank()) or currentCategory != null or currentTag != null}"
+             style="margin-bottom:18px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:0.92rem;color:#475569;">
+                <span th:if="${keyword != null and !keyword.isBlank()}">
+                    关键词 <strong style="color:#4f46e5;" th:text="'“' + ${keyword} + '”'"></strong> 的检索结果：
+                </span>
+                <span th:if="${currentCategory != null}">
+                    当前专栏：<strong style="color:#4f46e5;" th:text="${currentCategory.name}"></strong>
+                </span>
+                <span th:if="${currentTag != null}">
+                    当前标签：<strong style="color:#4f46e5;" th:text="'#' + ${currentTag.name}"></strong>
+                </span>
+                共找到 <strong th:text="${articlePage.totalElements}">0</strong> 篇文章
+            </div>
+            <a th:href="@{/}" class="btn btn-outline btn-sm">清除筛选</a>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="card" th:if="${articlePage.isEmpty()}" style="text-align:center;padding:56px 20px;">
+            <div style="font-size:2.4rem;margin-bottom:10px;">📭</div>
+            <h3 style="margin-bottom:6px;">暂时没有找到匹配的文章</h3>
+            <p style="color:#64748b;font-size:0.92rem;margin-bottom:18px;">可以尝试更换搜索关键词，或者立即发布第一篇原创技术文章。</p>
+            <a th:href="@{/user/article/new}" class="btn btn-primary">✎ 立即创作新文章</a>
+        </div>
+
+        <!-- 文章卡片列表 -->
+        <div class="article-list" th:if="${!articlePage.isEmpty()}">
+            <article class="article-card" th:each="art : ${articlePage.content}">
+                <div class="article-card-body">
+                    <div class="article-meta-top">
+                        <span th:if="${art.pinned}" class="badge badge-pinned">置顶精选</span>
+                        <a th:if="${art.category != null}"
+                           th:href="@{/category/{id}(id=${art.category.id})}"
+                           class="badge badge-primary"
+                           th:text="${art.category.name}">分类</a>
+                        <span th:text="${#temporals.format(art.createdAt, 'yyyy-MM-dd')}">2026-12-30</span>
+                        <span>· 约 <span th:text="${art.readingMinutes}">3</span> 分钟阅读</span>
+                    </div>
+
+                    <h2 class="article-title">
+                        <a th:href="@{/article/{id}(id=${art.id})}" th:text="${art.title}">文章标题</a>
+                    </h2>
+
+                    <p class="article-summary" th:text="${art.summary}">文章摘要...</p>
+
+                    <div class="article-footer">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <span class="author-inline">
+                                <img th:if="${art.author.avatar != null and !art.author.avatar.isEmpty()}"
+                                     th:src="${art.author.avatar}" class="avatar-circle" style="width:24px;height:24px;" alt="avatar"/>
+                                <span th:unless="${art.author.avatar != null and !art.author.avatar.isEmpty()}"
+                                      class="avatar-circle" style="width:24px;height:24px;font-size:0.72rem;"
+                                      th:text="${art.author.displayInitial}">U</span>
+                                <span th:text="${art.author.nickname}">作者昵称</span>
+                            </span>
+
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <a th:each="tag : ${art.tags}"
+                                   th:href="@{/tag/{id}(id=${tag.id})}"
+                                   class="tag-chip"
+                                   th:style="'color:' + ${tag.color} + ';border-color:' + ${tag.color} + '35;'"
+                                   th:text="'#' + ${tag.name}">#标签</a>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:12px;">
+                            <span>👁 <span th:text="${art.viewCount}">0</span></span>
+                            <span>♥ <span th:text="${art.likeCount}">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <img th:if="${art.coverImage != null and !art.coverImage.isEmpty()}"
+                     th:src="${art.coverImage}" class="article-card-cover" alt="cover"/>
+            </article>
+        </div>
+
+        <!-- 分页导航 -->
+        <div class="pagination" th:if="${articlePage.totalPages > 1}">
+            <a class="page-btn"
+               th:classappend="${articlePage.first} ? 'disabled'"
+               th:href="${currentCategory != null} ? @{/category/{id}(id=${currentCategory.id},page=${articlePage.number - 1})}
+                        : (${currentTag != null} ? @{/tag/{id}(id=${currentTag.id},page=${articlePage.number - 1})}
+                        : @{/(page=${articlePage.number - 1},keyword=${keyword})})">
+                ← 上一页
+            </a>
+
+            <span style="font-size:0.88rem;color:#64748b;padding:0 10px;">
+                第 <strong th:text="${articlePage.number + 1}">1</strong> / <span th:text="${articlePage.totalPages}">1</span> 页
+            </span>
+
+            <a class="page-btn"
+               th:classappend="${articlePage.last} ? 'disabled'"
+               th:href="${currentCategory != null} ? @{/category/{id}(id=${currentCategory.id},page=${articlePage.number + 1})}
+                        : (${currentTag != null} ? @{/tag/{id}(id=${currentTag.id},page=${articlePage.number + 1})}
+                        : @{/(page=${articlePage.number + 1},keyword=${keyword})})">
+                下一页 →
+            </a>
+        </div>
+    </section>
+
+    <aside th:replace="~{fragments/layout :: blogSidebar}"></aside>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

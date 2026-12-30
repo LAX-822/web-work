@@ -1,0 +1,38 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: bmu-personal-blog
+  profiles:
+    # 默认使用 h2 本地持久化模式（开箱即用，无需提前建库）；如需连接本地 MySQL 8.0，请改为 mysql
+    active: h2
+
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    mode: HTML
+    prefix: classpath:/templates/
+    suffix: .html
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+  jpa:
+    open-in-view: true
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+blog:
+  upload-dir: ./uploads
+  site-name: 云栖技术博客
+  site-subtitle: 记录代码、思考与成长的个人知识空间

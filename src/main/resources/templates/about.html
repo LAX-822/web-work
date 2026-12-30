@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('系统架构与关于')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container" style="max-width:920px;margin:32px auto 60px;flex:1;">
+    <div class="card" style="padding:36px;">
+        <span class="badge badge-primary">《Web系统开发》课程设计作品</span>
+        <h1 style="font-size:1.75rem;font-weight:800;margin:10px 0 8px;">关于云栖技术博客系统</h1>
+        <p style="color:#475569;margin-bottom:26px;">
+            本系统严格遵循 Java EE / Spring Boot 3 现代分层架构设计规范，覆盖前台博客阅读、Markdown 在线创作、Ajax 异步互动与后台 RBAC 权限管理全流程。
+        </p>
+
+        <div class="kpi-grid" th:if="${stats != null}">
+            <div class="kpi-card">
+                <div class="kpi-label">已发布文章</div>
+                <div class="kpi-value" th:text="${stats.publishedArticles}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">专栏分类</div>
+                <div class="kpi-value" th:text="${stats.totalCategories}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">注册用户</div>
+                <div class="kpi-value" th:text="${stats.totalUsers}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">累计阅读量</div>
+                <div class="kpi-value" th:text="${stats.totalViews}">0</div>
+            </div>
+        </div>
+
+        <div class="markdown-body">
+            <h2>核心技术栈</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>所属模块</th>
+                    <th>技术选型</th>
+                    <th>工程亮点说明</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>后端核心框架</td>
+                    <td><code>Spring Boot 3.2</code> + <code>Spring MVC</code></td>
+                    <td>RESTful 路由与视图控制器结合，全局 <code>@ControllerAdvice</code> 统一异常处理</td>
+                </tr>
+                <tr>
+                    <td>数据持久层</td>
+                    <td><code>Spring Data JPA</code> + <code>MySQL 8.0 / H2</code></td>
+                    <td>支持 H2 免配置即开即用与 MySQL 8.0 生产模式一键切换，声明式事务管理</td>
+                </tr>
+                <tr>
+                    <td>安全与权限层</td>
+                    <td><code>Spring Security 6</code> + <code>BCrypt</code></td>
+                    <td>区分游客、普通创作者与系统管理员三级权限，密码盐值哈希存储与账号冻结控制</td>
+                </tr>
+                <tr>
+                    <td>前端与异步交互</td>
+                    <td><code>Thymeleaf</code> + <code>Fetch Ajax</code> + <code>SVG 图表</code></td>
+                    <td>支持实时用户名检测、Markdown 实时预览、Ajax 点赞与楼中楼评论、零外部 CDN 离线可用</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

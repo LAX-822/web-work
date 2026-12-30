@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('管理后台仪表盘')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section>
+        <!-- KPI 核心指标卡 -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">文章总计</div>
+                <div class="kpi-value" th:text="${stats.totalArticles}">0</div>
+                <div class="kpi-sub">
+                    已发布 <strong th:text="${stats.publishedArticles}">0</strong> · 草稿 <span th:text="${stats.draftArticles}">0</span>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">累计阅读量</div>
+                <div class="kpi-value" style="color:#4f46e5;" th:text="${stats.totalViews}">0</div>
+                <div class="kpi-sub">累计获赞 ♥ <strong th:text="${stats.totalLikes}">0</strong></div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">社区评论数</div>
+                <div class="kpi-value" style="color:#0ea5e9;" th:text="${stats.totalComments}">0</div>
+                <div class="kpi-sub">支持二级楼中楼互动</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">注册用户数</div>
+                <div class="kpi-value" style="color:#10b981;" th:text="${stats.totalUsers}">0</div>
+                <div class="kpi-sub">
+                    分类 <span th:text="${stats.totalCategories}">0</span> · 标签 <span th:text="${stats.totalTags}">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ajax 动态 SVG 可视化图表区 -->
+        <div class="chart-grid">
+            <div class="card">
+                <div class="widget-title">
+                    <span>📊 专栏文章分布占比</span>
+                </div>
+                <div id="categoryDonutChart">
+                    <p style="color:#94a3b8;text-align:center;padding:30px 0;">正在加载图表数据...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="widget-title">
+                    <span>🔥 热门文章阅读与获赞 TOP 5</span>
+                    <a th:href="@{/admin/articles}" style="font-size:0.82rem;color:#4f46e5;">全部文章 →</a>
+                </div>
+                <div id="topArticleBarChart">
+                    <p style="color:#94a3b8;text-align:center;padding:30px 0;">正在加载排行数据...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最新评论动态 -->
+        <div class="card">
+            <div class="widget-title">
+                <span>💬 最新读者互动评论</span>
+                <a th:href="@{/admin/comments}" style="font-size:0.82rem;color:#4f46e5;">进入评论审核 →</a>
+            </div>
+
+            <div th:if="${recentComments.isEmpty()}" style="color:#94a3b8;text-align:center;padding:20px 0;">
+                暂无最新评论
+            </div>
+
+            <div class="table-responsive" th:if="${!recentComments.isEmpty()}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>评论者</th>
+                        <th>评论内容</th>
+                        <th>所属文章</th>
+                        <th>时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${recentComments}">
+                        <td style="font-weight:600;white-space:nowrap;" th:text="${c.author.nickname}">用户</td>
+                        <td th:text="${c.content}">评论内容</td>
+                        <td>
+                            <a th:href="@{/article/{id}(id=${c.article.id})}"
+                               style="color:#4f46e5;font-weight:600;"
+                               th:text="${c.article.title}">文章</a>
+                        </td>
+                        <td style="color:#94a3b8;font-size:0.82rem;white-space:nowrap;"
+                            th:text="${#temporals.format(c.createdAt, 'MM-dd HH:mm')}">时间</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

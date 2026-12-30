@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 后台管理左侧导航菜单片段 -->
+<aside class="admin-sidebar" th:fragment="adminSidebar">
+    <div style="padding:6px 12px 14px;border-bottom:1px solid #e2e8f0;margin-bottom:12px;">
+        <div style="font-size:0.78rem;color:#94a3b8;font-weight:700;letter-spacing:0.05em;">ADMIN CONSOLE</div>
+        <div style="font-size:1.05rem;font-weight:800;color:#0f172a;margin-top:2px;">博客管理控制台</div>
+    </div>
+
+    <a th:href="@{/admin}" class="admin-nav-item" th:classappend="${adminTab == 'dashboard'} ? 'active'">
+        <span>📊</span><span>数据可视化概览</span>
+    </a>
+    <a th:href="@{/admin/articles}" class="admin-nav-item" th:classappend="${adminTab == 'articles'} ? 'active'">
+        <span>📝</span><span>文章与置顶管理</span>
+    </a>
+    <a th:href="@{/admin/categories}" class="admin-nav-item" th:classappend="${adminTab == 'categories'} ? 'active'">
+        <span>📂</span><span>专栏分类管理</span>
+    </a>
+    <a th:href="@{/admin/tags}" class="admin-nav-item" th:classappend="${adminTab == 'tags'} ? 'active'">
+        <span>🏷</span><span>技术标签管理</span>
+    </a>
+    <a th:href="@{/admin/comments}" class="admin-nav-item" th:classappend="${adminTab == 'comments'} ? 'active'">
+        <span>💬</span><span>评论互动审核</span>
+    </a>
+    <a th:href="@{/admin/users}" class="admin-nav-item" th:classappend="${adminTab == 'users'} ? 'active'">
+        <span>👥</span><span>社区用户管理</span>
+    </a>
+    <a th:href="@{/admin/announcements}" class="admin-nav-item" th:classappend="${adminTab == 'announcements'} ? 'active'">
+        <span>📢</span><span>站点公告管理</span>
+    </a>
+
+    <div style="border-top:1px solid #e2e8f0;margin-top:14px;padding-top:12px;">
+        <a th:href="@{/}" class="admin-nav-item">
+            <span>↩</span><span>返回前台首页</span>
+        </a>
+    </div>
+</aside>
+
+</body>
+</html>

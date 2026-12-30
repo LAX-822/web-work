@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('公告管理 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section style="display:flex;flex-direction:column;gap:20px;">
+        <div class="card">
+            <div class="widget-title">
+                <span id="annFormTitle">📢 发布 / 编辑站点公告</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="resetAnnForm()">清空重置</button>
+            </div>
+            <form th:action="@{/admin/announcements/save}" method="post">
+                <input type="hidden" name="id" id="annId"/>
+                <div class="form-group">
+                    <label class="form-label">公告标题 *</label>
+                    <input type="text" name="title" id="annTitle" class="form-control" placeholder="输入简短醒目的公告标题" required/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">公告内容 *</label>
+                    <textarea name="content" id="annContent" class="form-control" rows="2" maxlength="500"
+                              placeholder="输入将在前台侧边栏展示的公告详情..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">保存公告</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="widget-title">
+                <span>历史公告列表 (<span th:text="${announcements.size()}">0</span>)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>标题</th>
+                        <th>公告内容</th>
+                        <th>状态</th>
+                        <th>发布时间</th>
+                        <th style="text-align:right;">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${announcements}">
+                        <td style="font-weight:700;white-space:nowrap;" th:text="${a.title}">标题</td>
+                        <td th:text="${a.content}">内容</td>
+                        <td>
+                            <span th:if="${a.published}" class="badge badge-success">展示中</span>
+                            <span th:unless="${a.published}" class="badge badge-warning">已下线</span>
+                        </td>
+                        <td style="color:#94a3b8;font-size:0.84rem;white-space:nowrap;"
+                            th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd HH:mm')}">时间</td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    th:data-id="${a.id}" th:data-title="${a.title}" th:data-content="${a.content}"
+                                    onclick="editAnnRow(this)">编辑</button>
+                            <form th:action="@{/admin/announcements/{id}/toggle(id=${a.id})}" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-outline btn-sm"
+                                        th:text="${a.published ? '下线' : '上线展示'}">切换</button>
+                            </form>
+                            <form th:action="@{/admin/announcements/{id}/delete(id=${a.id})}" method="post"
+                                  style="display:inline;" onsubmit="return confirm('确认删除该条公告吗？');">
+                                <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    function editAnnRow(btn) {
+        document.getElementById('annId').value = btn.dataset.id;
+        document.getElementById('annTitle').value = btn.dataset.title;
+        document.getElementById('annContent').value = btn.dataset.content;
+        document.getElementById('annFormTitle').textContent = '✎ 正在编辑公告：' + btn.dataset.title;
+        document.getElementById('annTitle').focus();
+    }
+    function resetAnnForm() {
+        document.getElementById('annId').value = '';
+        document.getElementById('annTitle').value = '';
+        document.getElementById('annContent').value = '';
+        document.getElementById('annFormTitle').textContent = '📢 发布 / 编辑站点公告';
+    }
+</script>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

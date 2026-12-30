@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('归档时间轴')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container" style="max-width:880px;margin:32px auto 60px;flex:1;">
+    <div class="card" style="padding:32px;">
+        <div style="margin-bottom:28px;padding-bottom:16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <h1 style="font-size:1.6rem;font-weight:800;">🗓 文章归档时间轴</h1>
+                <p style="color:#64748b;font-size:0.92rem;margin-top:4px;">
+                    迄今共发布 <strong style="color:#4f46e5;" th:text="${stats.publishedArticles}">0</strong> 篇原创技术文章
+                </p>
+            </div>
+            <a th:href="@{/user/article/new}" class="btn btn-primary btn-sm">✎ 写新文章</a>
+        </div>
+
+        <div th:if="${archivesMap.isEmpty()}" style="text-align:center;color:#94a3b8;padding:40px 0;">
+            暂无归档博文
+        </div>
+
+        <div class="timeline-group" th:each="entry : ${archivesMap}">
+            <div class="timeline-month">
+                <span th:text="${entry.key}">2026 年 12 月</span>
+                <span class="badge badge-primary" th:text="${entry.value.size()} + ' 篇'">0 篇</span>
+            </div>
+            <div class="timeline-list">
+                <div class="timeline-item" th:each="art : ${entry.value}">
+                    <div style="min-width:0;">
+                        <a th:href="@{/article/{id}(id=${art.id})}"
+                           style="font-weight:700;font-size:0.98rem;"
+                           th:text="${art.title}">文章标题</a>
+                        <span th:if="${art.category != null}" class="badge badge-primary"
+                              style="margin-left:8px;" th:text="${art.category.name}">分类</span>
+                    </div>
+                    <span style="font-size:0.83rem;color:#94a3b8;white-space:nowrap;"
+                          th:text="${#temporals.format(art.createdAt, 'MM-dd HH:mm')}">12-30</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

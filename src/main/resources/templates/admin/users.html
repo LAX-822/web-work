@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('用户管理 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section class="card">
+        <div class="widget-title">
+            <span>👥 社区注册用户与权限状态管理 (<span th:text="${users.size()}">0</span>)</span>
+        </div>
+
+        <form th:action="@{/admin/users}" method="get" style="display:flex;gap:10px;margin-bottom:18px;">
+            <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                   style="max-width:280px;" placeholder="搜索用户名或昵称..."/>
+            <button type="submit" class="btn btn-primary">搜索</button>
+            <a th:href="@{/admin/users}" class="btn btn-outline">重置</a>
+        </form>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户信息</th>
+                    <th>电子邮箱</th>
+                    <th>系统角色</th>
+                    <th>账号状态</th>
+                    <th>注册时间</th>
+                    <th style="text-align:right;">安全控制</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}">
+                    <td th:text="${u.id}">1</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="avatar-circle" th:text="${u.displayInitial}">U</span>
+                            <div>
+                                <div style="font-weight:700;" th:text="${u.nickname}">昵称</div>
+                                <div style="font-size:0.78rem;color:#94a3b8;" th:text="'@' + ${u.username}">@username</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${u.email}">email</td>
+                    <td>
+                        <span th:if="${u.role.name() == 'ADMIN'}" class="badge badge-primary">系统管理员</span>
+                        <span th:unless="${u.role.name() == 'ADMIN'}" class="badge" style="background:#f1f5f9;color:#475569;">普通创作者</span>
+                    </td>
+                    <td>
+                        <span th:if="${u.enabled}" class="badge badge-success">正常启用</span>
+                        <span th:unless="${u.enabled}" class="badge badge-danger">已冻结</span>
+                    </td>
+                    <td style="color:#94a3b8;font-size:0.84rem;"
+                        th:text="${#temporals.format(u.createdAt, 'yyyy-MM-dd')}">时间</td>
+                    <td style="text-align:right;">
+                        <span th:if="${u.username == currentUser.username}" style="font-size:0.8rem;color:#94a3b8;">当前登录账号</span>
+                        <form th:unless="${u.username == currentUser.username}"
+                              th:action="@{/admin/users/{id}/toggle-status(id=${u.id})}" method="post" style="display:inline;">
+                            <button type="submit"
+                                    th:class="${u.enabled ? 'btn btn-danger btn-sm' : 'btn btn-outline btn-sm'}"
+                                    th:text="${u.enabled ? '冻结账号' : '解冻恢复'}">操作</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

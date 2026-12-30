@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('个人资料与安全设置')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container" style="max-width:860px;margin:28px auto 60px;flex:1;display:flex;flex-direction:column;gap:22px;">
+    <!-- 基本资料修改 -->
+    <div class="card" style="padding:28px;">
+        <div class="widget-title">
+            <span>👤 个人基本资料设置</span>
+            <span class="badge badge-primary" th:text="'登录账号：' + ${currentUser.username}">账号</span>
+        </div>
+
+        <div th:if="${profileError != null}"
+             style="background:#fef2f2;color:#dc2626;padding:10px 14px;border-radius:8px;font-size:0.86rem;margin-bottom:16px;"
+             th:text="${profileError}"></div>
+
+        <form th:action="@{/user/profile}" th:object="${profileForm}" method="post">
+            <div class="form-group">
+                <label class="form-label">头像设置</label>
+                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                    <img id="avatarPreviewImg"
+                         th:src="${profileForm.avatar != null and !profileForm.avatar.isEmpty() ? profileForm.avatar : ''}"
+                         th:style="${profileForm.avatar != null and !profileForm.avatar.isEmpty()} ? 'display:block;width:56px;height:56px;border-radius:50%;object-fit:cover;' : 'display:none;width:56px;height:56px;border-radius:50%;object-fit:cover;'"
+                         alt="avatar"/>
+                    <input type="text" id="avatarUrlInput" th:field="*{avatar}" class="form-control"
+                           style="flex:1;" placeholder="可输入头像图片链接或上传本地头像"/>
+                    <label class="btn btn-outline" style="margin:0;">
+                        上传新头像
+                        <input type="file" accept="image/*" style="display:none;"
+                               onchange="uploadImageAjax(this, 'avatarUrlInput', 'avatarPreviewImg')"/>
+                    </label>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                    <label class="form-label">显示昵称 *</label>
+                    <input type="text" th:field="*{nickname}" class="form-control" required/>
+                    <div class="field-error" th:if="${#fields.hasErrors('nickname')}" th:errors="*{nickname}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">电子邮箱 *</label>
+                    <input type="email" th:field="*{email}" class="form-control" required/>
+                    <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">个人简介</label>
+                <textarea th:field="*{bio}" class="form-control" rows="3" maxlength="250"
+                          placeholder="介绍一下你的技术方向或兴趣爱好..."></textarea>
+                <div class="field-error" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">保存基本资料</button>
+        </form>
+    </div>
+
+    <!-- 登录密码修改 -->
+    <div class="card" style="padding:28px;">
+        <div class="widget-title">
+            <span>🔒 修改登录密码</span>
+        </div>
+
+        <form th:action="@{/user/password}" method="post">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+                <div class="form-group">
+                    <label class="form-label">当前原密码 *</label>
+                    <input type="password" name="oldPassword" class="form-control" required/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">新密码（至少6位） *</label>
+                    <input type="password" name="newPassword" class="form-control" minlength="6" required/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">确认新密码 *</label>
+                    <input type="password" name="confirmPassword" class="form-control" minlength="6" required/>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-outline">更新登录密码</button>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

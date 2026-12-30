@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('评论审核 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section class="card">
+        <div class="widget-title">
+            <span>💬 全站评论互动审核 (<span th:text="${commentPage.totalElements}">0</span>)</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>评论用户</th>
+                    <th>评论内容</th>
+                    <th>所属文章</th>
+                    <th>状态</th>
+                    <th>时间</th>
+                    <th style="text-align:right;">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${commentPage.content}">
+                    <td th:text="${c.id}">1</td>
+                    <td style="font-weight:600;white-space:nowrap;" th:text="${c.author.nickname}">用户</td>
+                    <td style="max-width:300px;" th:text="${c.content}">内容</td>
+                    <td>
+                        <a th:href="@{/article/{id}(id=${c.article.id})}"
+                           style="color:#4f46e5;font-weight:600;"
+                           th:text="${c.article.title}">文章</a>
+                    </td>
+                    <td>
+                        <span th:if="${c.approved}" class="badge badge-success">公开显示</span>
+                        <span th:unless="${c.approved}" class="badge badge-warning">已隐藏</span>
+                    </td>
+                    <td style="color:#94a3b8;font-size:0.82rem;white-space:nowrap;"
+                        th:text="${#temporals.format(c.createdAt, 'MM-dd HH:mm')}">时间</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <form th:action="@{/admin/comments/{id}/toggle(id=${c.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-outline btn-sm"
+                                    th:text="${c.approved ? '隐藏' : '恢复显示'}">状态</button>
+                        </form>
+                        <form th:action="@{/admin/comments/{id}/delete(id=${c.id})}" method="post" style="display:inline;"
+                              onsubmit="return confirm('确认删除该条评论及其子回复吗？');">
+                            <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${commentPage.totalPages > 1}">
+            <a class="page-btn" th:classappend="${commentPage.first} ? 'disabled'"
+               th:href="@{/admin/comments(page=${commentPage.number - 1})}">← 上一页</a>
+            <span style="font-size:0.86rem;color:#64748b;">
+                第 <strong th:text="${commentPage.number + 1}">1</strong> / <span th:text="${commentPage.totalPages}">1</span> 页
+            </span>
+            <a class="page-btn" th:classappend="${commentPage.last} ? 'disabled'"
+               th:href="@{/admin/comments(page=${commentPage.number + 1})}">下一页 →</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

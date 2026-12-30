@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('个人创作中心')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container" style="margin:28px auto 60px;flex:1;">
+    <!-- 顶部创作者名片 -->
+    <div class="card" style="margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;">
+        <div style="display:flex;align-items:center;gap:16px;">
+            <img th:if="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"
+                 th:src="${currentUser.avatar}" class="avatar-circle avatar-lg" alt="avatar"/>
+            <span th:unless="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"
+                  class="avatar-circle avatar-lg" th:text="${currentUser.displayInitial}">U</span>
+            <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <h1 style="font-size:1.35rem;font-weight:800;" th:text="${currentUser.nickname}">昵称</h1>
+                    <span class="badge badge-primary" th:text="${currentUser.role.label}">角色</span>
+                </div>
+                <p style="color:#64748b;font-size:0.9rem;margin-top:3px;"
+                   th:text="${currentUser.bio != null and !currentUser.bio.isBlank() ? currentUser.bio : '暂无个人简介'}">个人简介</p>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+            <a th:href="@{/user/profile}" class="btn btn-outline">账号资料设置</a>
+            <a th:href="@{/user/article/new}" class="btn btn-primary">✎ 发布新文章</a>
+        </div>
+    </div>
+
+    <!-- 我的文章管理表格 -->
+    <div class="card" style="margin-bottom:22px;">
+        <div class="widget-title">
+            <span>📄 我创作的文章 (<span th:text="${myArticles.size()}">0</span>)</span>
+        </div>
+
+        <div th:if="${myArticles.isEmpty()}" style="text-align:center;color:#94a3b8;padding:32px 0;">
+            您还没有发布过文章，点击右上角“发布新文章”开始您的第一篇技术分享吧！
+        </div>
+
+        <div class="table-responsive" th:if="${!myArticles.isEmpty()}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>文章标题</th>
+                    <th>所属专栏</th>
+                    <th>状态</th>
+                    <th>阅读 / 点赞</th>
+                    <th>发布时间</th>
+                    <th style="text-align:right;">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="art : ${myArticles}">
+                    <td>
+                        <a th:href="@{/article/{id}(id=${art.id})}" style="font-weight:700;" th:text="${art.title}">标题</a>
+                        <span th:if="${art.pinned}" class="badge badge-pinned" style="margin-left:6px;">置顶</span>
+                    </td>
+                    <td>
+                        <span th:text="${art.category != null ? art.category.name : '未分类'}" style="color:#475569;">分类</span>
+                    </td>
+                    <td>
+                        <span th:if="${art.status.name() == 'PUBLISHED'}" class="badge badge-success">已发布</span>
+                        <span th:if="${art.status.name() == 'DRAFT'}" class="badge badge-warning">草稿箱</span>
+                    </td>
+                    <td style="color:#64748b;">
+                        👁 <span th:text="${art.viewCount}">0</span> · ♥ <span th:text="${art.likeCount}">0</span>
+                    </td>
+                    <td style="color:#94a3b8;font-size:0.84rem;"
+                        th:text="${#temporals.format(art.createdAt, 'yyyy-MM-dd HH:mm')}">时间</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <a th:href="@{/article/{id}(id=${art.id})}" class="btn btn-outline btn-sm">查看</a>
+                        <a th:href="@{/user/article/edit/{id}(id=${art.id})}" class="btn btn-outline btn-sm">编辑</a>
+                        <form th:action="@{/user/article/delete/{id}(id=${art.id})}" method="post"
+                              style="display:inline;" onsubmit="return confirm('确认要删除这篇文章吗？');">
+                            <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 我发表的最近评论 -->
+    <div class="card">
+        <div class="widget-title">
+            <span>💬 我参与的评论 (<span th:text="${myComments.size()}">0</span>)</span>
+        </div>
+
+        <div th:if="${myComments.isEmpty()}" style="text-align:center;color:#94a3b8;padding:24px 0;">
+            暂无评论记录
+        </div>
+
+        <div th:if="${!myComments.isEmpty()}" style="display:flex;flex-direction:column;gap:12px;">
+            <div th:each="c : ${myComments}"
+                 style="padding:12px 16px;background:#f8fafc;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:16px;">
+                <div style="min-width:0;">
+                    <div style="font-size:0.82rem;color:#64748b;margin-bottom:4px;">
+                        评论于文章
+                        <a th:href="@{/article/{id}(id=${c.article.id})}"
+                           style="color:#4f46e5;font-weight:700;"
+                           th:text="'《' + ${c.article.title} + '》'">文章</a>
+                        · <span th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                    </div>
+                    <div style="font-size:0.92rem;color:#1e293b;" th:text="${c.content}">评论内容</div>
+                </div>
+                <a th:href="@{/article/{id}(id=${c.article.id})}" class="btn btn-outline btn-sm">跳转</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

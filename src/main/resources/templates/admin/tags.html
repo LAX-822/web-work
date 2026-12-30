@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('标签管理 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section style="display:flex;flex-direction:column;gap:20px;">
+        <div class="card">
+            <div class="widget-title">
+                <span id="tagFormTitle">🏷 新增 / 编辑技术标签</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="resetTagForm()">重置</button>
+            </div>
+            <form th:action="@{/admin/tags/save}" method="post"
+                  style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
+                <input type="hidden" name="id" id="tagId"/>
+                <div style="flex:1;min-width:200px;">
+                    <label class="form-label">标签名称 *</label>
+                    <input type="text" name="name" id="tagName" class="form-control" placeholder="例如：Redis / Docker" required/>
+                </div>
+                <div>
+                    <label class="form-label">主题色</label>
+                    <input type="color" name="color" id="tagColor" value="#4f46e5"
+                           style="height:40px;width:72px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;background:#fff;padding:3px;"/>
+                </div>
+                <button type="submit" class="btn btn-primary">保存标签</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="widget-title">
+                <span>全部技术标签 (<span th:text="${tags.size()}">0</span>)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>标签预览</th>
+                        <th>色值</th>
+                        <th>创建时间</th>
+                        <th style="text-align:right;">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${tags}">
+                        <td th:text="${t.id}">1</td>
+                        <td>
+                            <span class="tag-chip"
+                                  th:style="'color:' + ${t.color} + ';border-color:' + ${t.color} + '50;background:' + ${t.color} + '12;'"
+                                  th:text="'# ' + ${t.name}">#标签</span>
+                        </td>
+                        <td><code th:text="${t.color}">#4f46e5</code></td>
+                        <td style="color:#94a3b8;font-size:0.84rem;"
+                            th:text="${#temporals.format(t.createdAt, 'yyyy-MM-dd')}">日期</td>
+                        <td style="text-align:right;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    th:data-id="${t.id}" th:data-name="${t.name}" th:data-color="${t.color}"
+                                    onclick="editTagRow(this)">编辑</button>
+                            <form th:action="@{/admin/tags/{id}/delete(id=${t.id})}" method="post"
+                                  style="display:inline;" onsubmit="return confirm('确认删除该标签吗？');">
+                                <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    function editTagRow(btn) {
+        document.getElementById('tagId').value = btn.dataset.id;
+        document.getElementById('tagName').value = btn.dataset.name;
+        document.getElementById('tagColor').value = btn.dataset.color || '#4f46e5';
+        document.getElementById('tagFormTitle').textContent = '✎ 正在编辑标签：' + btn.dataset.name;
+        document.getElementById('tagName').focus();
+    }
+    function resetTagForm() {
+        document.getElementById('tagId').value = '';
+        document.getElementById('tagName').value = '';
+        document.getElementById('tagColor').value = '#4f46e5';
+        document.getElementById('tagFormTitle').textContent = '🏷 新增 / 编辑技术标签';
+    }
+</script>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

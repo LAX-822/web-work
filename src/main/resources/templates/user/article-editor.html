@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: commonHead(${isEdit ? '编辑文章' : '创作新文章'})}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container" style="max-width:1020px;margin:28px auto 60px;flex:1;">
+    <div class="card" style="padding:30px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;">
+            <div>
+                <h1 style="font-size:1.45rem;font-weight:800;" th:text="${isEdit ? '✎ 编辑技术文章' : '✎ 创作新文章'}">创作新文章</h1>
+                <p style="font-size:0.86rem;color:#64748b;margin-top:2px;">支持标准 Markdown 语法、代码块高亮、GFM 表格及 Ajax 实时预览</p>
+            </div>
+            <a th:href="@{/user/dashboard}" class="btn btn-outline btn-sm">返回创作中心</a>
+        </div>
+
+        <form th:action="@{/user/article/save}" th:object="${articleForm}" method="post">
+            <input type="hidden" th:field="*{id}"/>
+
+            <div class="form-group">
+                <label class="form-label">文章标题 *</label>
+                <input type="text" th:field="*{title}" class="form-control"
+                       placeholder="请输入清晰有吸引力的技术文章标题（2~140字）" required/>
+                <div class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                    <label class="form-label">所属专栏分类</label>
+                    <select th:field="*{categoryId}" class="form-control">
+                        <option value="">-- 请选择专栏分类 --</option>
+                        <option th:each="cat : ${categories}"
+                                th:value="${cat.id}"
+                                th:text="${cat.name}">分类</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">发布状态</label>
+                    <select th:field="*{status}" class="form-control">
+                        <option value="PUBLISHED">立即公开发布</option>
+                        <option value="DRAFT">暂存为私密草稿</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 标签多选 -->
+            <div class="form-group" th:if="${!allTags.isEmpty()}">
+                <label class="form-label">关联技术标签（可多选）</label>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                    <label th:each="t : ${allTags}"
+                           style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;padding:3px 8px;background:#fff;border-radius:6px;border:1px solid #e2e8f0;">
+                        <input type="checkbox" th:field="*{tagIds}" th:value="${t.id}"/>
+                        <span th:text="${t.name}">标签</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Markdown 编辑器工具栏与正文 -->
+            <div class="form-group">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                    <label class="form-label" style="margin-bottom:0;">Markdown 正文内容 *</label>
+                    <button type="button" id="togglePreviewBtn" class="btn btn-outline btn-sm"
+                            onclick="toggleMarkdownPreview()">实时预览效果</button>
+                </div>
+
+                <div class="editor-toolbar">
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('## ', '', '二级标题')">H2 标题</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('### ', '', '三级标题')">H3 标题</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('**', '**', '加粗文字')">B 粗体</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('`', '`', 'inlineCode')">行内代码</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('\n```java\n', '\n```\n', '// 在此编写示例代码')">代码块</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('> ', '', '引用说明或重点提示')">引用块</button>
+                    <button type="button" class="toolbar-btn" onclick="insertMarkdown('\n| 列1 | 列2 |\n| --- | --- |\n| 数据A | 数据B |\n', '', '')">插入表格</button>
+                </div>
+
+                <textarea id="markdownEditor" th:field="*{content}" class="form-control editor-textarea"
+                          placeholder="在此使用 Markdown 语法撰写文章正文..." required></textarea>
+
+                <div id="markdownPreviewBox" class="markdown-body"
+                     style="display:none;min-height:360px;padding:20px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;background:#fff;"></div>
+
+                <div class="field-error" th:if="${#fields.hasErrors('content')}" th:errors="*{content}"></div>
+            </div>
+
+            <!-- 摘要与封面图 -->
+            <div class="form-group">
+                <label class="form-label">文章摘要（选填，留空将自动从正文提取前 140 字）</label>
+                <textarea th:field="*{summary}" class="form-control" rows="2" maxlength="320"
+                          placeholder="简明扼要概括文章核心亮点..."></textarea>
+                <div class="field-error" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">封面图片地址（选填，可输入 URL 或直接上传本地图片）</label>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" id="coverImageInput" th:field="*{coverImage}" class="form-control"
+                           style="flex:1;" placeholder="例如 /uploads/xxx.png 或图片链接"/>
+                    <label class="btn btn-outline" style="margin:0;">
+                        📤 上传本地图片
+                        <input type="file" accept="image/*" style="display:none;"
+                               onchange="uploadImageAjax(this, 'coverImageInput', 'coverPreviewImg')"/>
+                    </label>
+                </div>
+                <img id="coverPreviewImg"
+                     th:src="${articleForm.coverImage}"
+                     th:style="${articleForm.coverImage != null and !articleForm.coverImage.isEmpty()} ? 'display:block;max-height:140px;margin-top:10px;border-radius:8px;' : 'display:none;max-height:140px;margin-top:10px;border-radius:8px;'"
+                     alt="封面预览"/>
+            </div>
+
+            <!-- 附加开关 -->
+            <div style="display:flex;gap:24px;margin:18px 0 24px;padding:12px 16px;background:#f8fafc;border-radius:8px;">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;font-weight:600;">
+                    <input type="checkbox" th:field="*{allowComment}"/>
+                    <span>开启读者评论互动</span>
+                </label>
+
+                <label sec:authorize="hasRole('ADMIN')"
+                       style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;font-weight:600;color:#4f46e5;">
+                    <input type="checkbox" th:field="*{pinned}"/>
+                    <span>设为首页置顶精选（管理员特权）</span>
+                </label>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px;">
+                <a th:href="@{/user/dashboard}" class="btn btn-outline btn-lg">取消</a>
+                <button type="submit" class="btn btn-primary btn-lg">💾 保存并提交</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
