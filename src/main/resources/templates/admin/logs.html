@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: commonHead('操作审计日志 - 后台')}"></head>
+<body th:attr="data-toast-success=${toastMessage},data-toast-error=${errorToast}">
+
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar}"></aside>
+
+    <section class="card">
+        <div class="widget-title">
+            <div>
+                <span>🛡 Spring AOP 系统操作审计日志</span>
+                <span style="font-size:0.8rem;font-weight:500;color:#64748b;margin-left:10px;">
+                    累计记录 <strong style="color:#0f172a;" th:text="${totalLogs}">0</strong> 条 ·
+                    异常/拦截 <strong style="color:#ef4444;" th:text="${failedLogs}">0</strong> 条
+                </span>
+            </div>
+            <a th:href="@{/admin/logs/export(module=${module},status=${status},keyword=${keyword})}"
+               class="btn btn-outline btn-sm">📥 导出审计 CSV</a>
+        </div>
+
+        <!-- 多条件组合筛选栏 -->
+        <form th:action="@{/admin/logs}" method="get"
+              style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
+            <select name="module" class="form-control" style="width:165px;">
+                <option value="">全部业务模块</option>
+                <option th:each="m : ${modules}"
+                        th:value="${m}"
+                        th:text="${m}"
+                        th:selected="${module == m}">模块</option>
+            </select>
+
+            <select name="status" class="form-control" style="width:140px;">
+                <option value="">全部状态</option>
+                <option value="SUCCESS" th:selected="${status == 'SUCCESS'}">执行成功</option>
+                <option value="FAIL" th:selected="${status == 'FAIL'}">失败 / 拦截</option>
+            </select>
+
+            <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                   style="max-width:260px;" placeholder="检索操作人 / 动作 / URI..."/>
+            <button type="submit" class="btn btn-primary">查询</button>
+            <a th:href="@{/admin/logs}" class="btn btn-outline">重置</a>
+        </form>
+
+        <div th:if="${logPage.empty}" style="text-align:center;color:#94a3b8;padding:36px 0;">
+            暂无符合条件的操作审计日志
+        </div>
+
+        <div class="table-responsive" th:if="${!logPage.empty}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>操作人</th>
+                    <th>业务模块</th>
+                    <th>操作动作</th>
+                    <th>请求接口</th>
+                    <th>IP</th>
+                    <th>耗时</th>
+                    <th>结果</th>
+                    <th>详情说明</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${logPage.content}">
+                    <td style="white-space:nowrap;font-size:0.82rem;color:#64748b;"
+                        th:text="${#temporals.format(item.createdAt, 'MM-dd HH:mm:ss')}">12-31 18:00:00</td>
+                    <td style="white-space:nowrap;">
+                        <strong th:text="${item.operator}">admin</strong>
+                        <span th:if="${item.operatorRole == 'ADMIN'}" class="badge badge-pinned"
+                              style="margin-left:4px;font-size:0.68rem;padding:1px 6px;">ADMIN</span>
+                        <span th:if="${item.operatorRole == 'USER'}" class="badge badge-primary"
+                              style="margin-left:4px;font-size:0.68rem;padding:1px 6px;">USER</span>
+                        <span th:if="${item.operatorRole == 'GUEST'}" class="badge"
+                              style="margin-left:4px;font-size:0.68rem;padding:1px 6px;background:#f1f5f9;color:#64748b;">GUEST</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <span class="badge badge-primary" th:text="${item.module}">文章管理</span>
+                    </td>
+                    <td style="font-weight:600;white-space:nowrap;" th:text="${item.action}">保存文章</td>
+                    <td style="font-family:Consolas,monospace;font-size:0.8rem;white-space:nowrap;">
+                        <span style="font-weight:700;color:#4f46e5;" th:text="${item.requestMethod}">POST</span>
+                        <span style="color:#475569;margin-left:4px;" th:text="${item.requestUri}">/admin/articles</span>
+                    </td>
+                    <td style="font-size:0.8rem;color:#64748b;white-space:nowrap;" th:text="${item.clientIp}">127.0.0.1</td>
+                    <td style="white-space:nowrap;font-size:0.82rem;">
+                        <span th:style="${item.costMs > 200 ? 'color:#d97706;font-weight:700;' : 'color:#059669;font-weight:600;'}"
+                              th:text="${item.costMs + ' ms'}">12 ms</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <span th:if="${item.success}" class="badge badge-success">成功</span>
+                        <span th:if="${!item.success}" class="badge badge-danger">拦截/失败</span>
+                    </td>
+                    <td style="font-size:0.82rem;color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                        th:title="${item.detail}"
+                        th:text="${item.detail}">操作执行成功</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination" th:if="${logPage.totalPages > 1}">
+            <a class="page-btn" th:classappend="${logPage.first} ? 'disabled'"
+               th:href="@{/admin/logs(page=${logPage.number - 1},module=${module},status=${status},keyword=${keyword})}">← 上一页</a>
+            <span style="font-size:0.86rem;color:#64748b;">
+                第 <strong th:text="${logPage.number + 1}">1</strong> / <span th:text="${logPage.totalPages}">1</span> 页
+            </span>
+            <a class="page-btn" th:classappend="${logPage.last} ? 'disabled'"
+               th:href="@{/admin/logs(page=${logPage.number + 1},module=${module},status=${status},keyword=${keyword})}">下一页 →</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

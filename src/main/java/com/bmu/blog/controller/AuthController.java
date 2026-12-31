@@ -1,5 +1,6 @@
 package com.bmu.blog.controller;
 
+import com.bmu.blog.annotation.LogOperation;
 import com.bmu.blog.dto.RegisterRequest;
 import com.bmu.blog.entity.User;
 import com.bmu.blog.service.UserService;
@@ -42,6 +43,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @LogOperation(module = "用户认证", action = "注册新用户账号")
     public String doRegister(@Valid @ModelAttribute("registerForm") RegisterRequest registerForm,
                              BindingResult bindingResult,
                              Model model,

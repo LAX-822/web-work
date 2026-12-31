@@ -95,3 +95,21 @@ CREATE TABLE IF NOT EXISTS `sys_announcement` (
     `published` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否展示: 1-展示, 0-下线',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统公告表';
+
+-- 8. 系统操作审计日志表 (sys_operation_log)
+CREATE TABLE IF NOT EXISTS `sys_operation_log` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '日志主键ID',
+    `operator` VARCHAR(50) NOT NULL COMMENT '操作人账号(未登录为guest)',
+    `operator_role` VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '操作人角色: ADMIN / USER / GUEST',
+    `module` VARCHAR(50) NOT NULL COMMENT '所属业务模块',
+    `action` VARCHAR(100) NOT NULL COMMENT '具体操作动作描述',
+    `request_method` VARCHAR(12) NOT NULL COMMENT 'HTTP请求方法',
+    `request_uri` VARCHAR(200) NOT NULL COMMENT '请求URI路径',
+    `client_ip` VARCHAR(64) DEFAULT NULL COMMENT '客户端IP地址',
+    `success` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '执行状态: 1-成功, 0-失败或拦截',
+    `cost_ms` BIGINT NOT NULL DEFAULT 0 COMMENT '接口执行耗时(毫秒)',
+    `detail` VARCHAR(255) DEFAULT NULL COMMENT '执行结果或异常摘要',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作发生时间',
+    INDEX `idx_oplog_created` (`created_at`),
+    INDEX `idx_oplog_module` (`module`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Spring AOP 系统操作审计日志表';

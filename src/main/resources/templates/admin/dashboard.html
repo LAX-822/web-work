@@ -35,7 +35,7 @@
                 <div class="kpi-label">注册用户数</div>
                 <div class="kpi-value" style="color:#10b981;" th:text="${stats.totalUsers}">0</div>
                 <div class="kpi-sub">
-                    分类 <span th:text="${stats.totalCategories}">0</span> · 标签 <span th:text="${stats.totalTags}">0</span>
+                    分类 <span th:text="${stats.totalCategories}">0</span> · 审计 <a th:href="@{/admin/logs}" style="color:#4f46e5;font-weight:700;" th:text="${totalAuditLogs}">0</a> 条
                 </div>
             </div>
         </div>

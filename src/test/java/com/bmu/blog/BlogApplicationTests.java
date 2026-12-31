@@ -1,19 +1,27 @@
 package com.bmu.blog;
 
 import com.bmu.blog.entity.Article;
+import com.bmu.blog.entity.OperationLog;
 import com.bmu.blog.entity.User;
 import com.bmu.blog.repository.ArticleRepository;
 import com.bmu.blog.repository.CommentRepository;
+import com.bmu.blog.repository.OperationLogRepository;
 import com.bmu.blog.repository.UserRepository;
+import com.bmu.blog.util.CsvUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -43,6 +51,9 @@ class BlogApplicationTests {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private OperationLogRepository operationLogRepository;
 
     @Test
     void contextLoadsAndSeedDataInitialized() {
@@ -142,8 +153,12 @@ class BlogApplicationTests {
                     .andExpect(jsonPath("$.data.rootParentId").value(existingParentId));
         }
 
-        // 普通用户访问 /admin 应被 Spring Security 拦截返回 403
+        // 普通用户访问 /admin 及其 CSV 导出接口应被 Spring Security 拦截返回 403
         mockMvc.perform(get("/admin"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/logs"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/articles/export"))
                 .andExpect(status().isForbidden());
     }
 
@@ -189,5 +204,67 @@ class BlogApplicationTests {
         assertThat(articleRepository.count()).isEqualTo(countBefore);
         User adminAfter = userRepository.findByUsername("admin").orElseThrow();
         assertThat(adminAfter.getId()).isEqualTo(adminBefore.getId());
+    }
+
+    @Test
+    @WithUserDetails("admin")
+    void aopOperationAuditLogAndExcelBomCsvExportsWorkProperly() throws Exception {
+        long logCountBefore = operationLogRepository.count();
+        Article first = articleRepository.findAll().get(0);
+
+        // 1. 触发一次管理员切换文章置顶操作，验证 Spring AOP 切面自动写入审计记录
+        mockMvc.perform(post("/admin/articles/" + first.getId() + "/toggle-pin").with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        // 还原置顶状态，保持测试幂等
+        mockMvc.perform(post("/admin/articles/" + first.getId() + "/toggle-pin").with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(operationLogRepository.count()).isGreaterThanOrEqualTo(logCountBefore + 2);
+        List<OperationLog> recentLogs = operationLogRepository.listForExport("文章管理", Boolean.TRUE, "admin");
+        assertThat(recentLogs).isNotEmpty();
+        assertThat(recentLogs.get(0).getOperatorRole()).isEqualTo("ADMIN");
+        assertThat(recentLogs.get(0).getAction()).isEqualTo("切换文章置顶状态");
+
+        // 2. 验证后台审计日志列表页与多条件筛选渲染正常
+        mockMvc.perform(get("/admin/logs")
+                        .param("module", "文章管理")
+                        .param("status", "SUCCESS")
+                        .param("keyword", "置顶"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("切换文章置顶状态")));
+
+        // 3. 验证文章数据 CSV 导出（含 UTF-8 BOM 头 \uFEFF 与中文表头）
+        MvcResult articleCsvRes = mockMvc.perform(get("/admin/articles/export").param("status", "PUBLISHED"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.containsString("attachment; filename=\"articles-report-")))
+                .andReturn();
+
+        byte[] articleBytes = articleCsvRes.getResponse().getContentAsByteArray();
+        assertThat(articleBytes.length).isGreaterThan(3);
+        assertThat(articleBytes[0]).isEqualTo((byte) 0xEF);
+        assertThat(articleBytes[1]).isEqualTo((byte) 0xBB);
+        assertThat(articleBytes[2]).isEqualTo((byte) 0xBF);
+        String articleCsvText = new String(articleBytes, StandardCharsets.UTF_8);
+        assertThat(articleCsvText).contains("文章ID,文章标题,作者账号,作者昵称,所属专栏");
+        assertThat(articleCsvText).contains(first.getTitle());
+
+        // 4. 验证审计日志 CSV 导出及 CSV 公式注入转义保护
+        MvcResult logCsvRes = mockMvc.perform(get("/admin/logs/export").param("module", "文章管理"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.containsString("attachment; filename=\"operation-logs-")))
+                .andReturn();
+
+        String logCsvText = new String(logCsvRes.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(logCsvText).startsWith("\uFEFF日志ID,操作时间,操作人账号,角色,业务模块");
+        assertThat(logCsvText).contains("切换文章置顶状态");
+
+        byte[] safeBytes = CsvUtils.buildCsvBytes(
+                List.of("标题", "数值"),
+                List.of(List.of("=cmd|' /C calc'!A0,危险\"引号\"", -42))
+        );
+        String safeCsv = new String(safeBytes, StandardCharsets.UTF_8);
+        assertThat(safeCsv).contains("\"'=cmd|' /C calc'!A0,危险\"\"引号\"\"\",-42");
     }
 }

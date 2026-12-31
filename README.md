@@ -1,6 +1,6 @@
 # 云栖技术博客系统（《Web系统开发》课程设计）
 
-基于 **Spring Boot 3.2 + Spring MVC + Spring Data JPA + Spring Security 6 + Thymeleaf** 构建的现代化全栈个人博客与技术社区系统。支持 **Markdown 在线创作与防 XSS 安全渲染**、**Ajax 无刷新点赞与二级楼中楼评论**、**前后端双重表单校验** 以及 **管理员可视化图表后台**。
+基于 **Spring Boot 3.2 + Spring MVC + Spring AOP + Spring Data JPA + Spring Security 6 + Thymeleaf** 构建的现代化全栈个人博客与技术社区系统。支持 **Markdown 在线创作与防 XSS 安全渲染**、**Ajax 无刷新点赞与二级楼中楼评论**、**前后端双重表单校验**、**Spring AOP 无侵入操作审计日志** 以及 **管理员可视化图表后台与 CSV 报表导出**。
 
 ---
 
@@ -23,7 +23,7 @@
 ### 内置演示账号（默认密码均为 `123456`）
 | 角色 | 用户名 | 密码 | 权限说明 |
 | --- | --- | --- | --- |
-| **系统管理员** | `admin` | `123456` | 拥有前台创作中心 + `/admin` 管理后台全部权限（数据大屏、文章置顶/上下架、分类/标签/评论/用户冻结/公告管理） |
+| **系统管理员** | `admin` | `123456` | 拥有前台创作中心 + `/admin` 管理后台全部权限（数据大屏、文章置顶/上下架、分类/标签/评论/用户冻结/公告管理、AOP 操作审计日志、Excel 兼容 CSV 报表导出） |
 | **普通创作者** | `linxi` | `123456` | 支持发布/编辑个人 Markdown 文章、上传封面与头像、发表及回复评论 |
 | **普通创作者** | `suwan` | `123456` | 支持发布/编辑个人 Markdown 文章、上传封面与头像、发表及回复评论 |
 
@@ -44,12 +44,15 @@ flowchart TD
     Browser["浏览器客户端 (HTML5 / CSS3 / 原生 Fetch Ajax / SVG 可视化图表)"]
     Security["Spring Security 6 安全过滤器链 (BCrypt 认证 / RBAC 角色授权)"]
     MVC["Spring MVC 控制层 (Home / Auth / UserCenter / Admin / ApiBlogController)"]
-    Service["业务逻辑层 (Article / Comment / Category / Tag / User / DashboardService)"]
+    AOP["Spring AOP 环绕审计切面 (@LogOperation / OperationLogAspect)"]
+    Service["业务逻辑层 (Article / Comment / Category / Tag / User / Dashboard / OperationLogService)"]
     JPA["数据持久层 (Spring Data JPA Repositories)"]
     DB[("关系型数据库 (MySQL 8.0 / H2)")]
 
     Browser -->|HTTP 表单 / Ajax JSON| Security
     Security --> MVC
+    MVC -.->|AOP 横切拦截| AOP
+    AOP --> Service
     MVC --> Service
     Service --> JPA
     JPA --> DB
@@ -112,6 +115,16 @@ erDiagram
         varchar title
         varchar content
         boolean published
+    }
+    SYS_OPERATION_LOG {
+        bigint id PK
+        varchar operator
+        varchar operator_role
+        varchar module
+        varchar action
+        varchar request_uri
+        boolean success
+        bigint cost_ms
     }
 ```
 

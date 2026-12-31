@@ -25,6 +25,7 @@ public class DataInitializer implements CommandLineRunner {
     private final ArticleRepository articleRepository;
     private final CommentRepository commentRepository;
     private final AnnouncementRepository announcementRepository;
+    private final OperationLogRepository operationLogRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
@@ -33,6 +34,7 @@ public class DataInitializer implements CommandLineRunner {
                            ArticleRepository articleRepository,
                            CommentRepository commentRepository,
                            AnnouncementRepository announcementRepository,
+                           OperationLogRepository operationLogRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
@@ -40,6 +42,7 @@ public class DataInitializer implements CommandLineRunner {
         this.articleRepository = articleRepository;
         this.commentRepository = commentRepository;
         this.announcementRepository = announcementRepository;
+        this.operationLogRepository = operationLogRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -300,6 +303,18 @@ public class DataInitializer implements CommandLineRunner {
         ann2.setPublished(true);
 
         announcementRepository.saveAll(List.of(ann1, ann2));
+
+        // 7. 初始化演示审计日志记录
+        operationLogRepository.saveAll(List.of(
+                createAuditLog("admin", "ADMIN", "用户认证", "账号登录系统", "POST", "/login",
+                        true, 18L, "通过 Spring Security 认证登录成功", LocalDateTime.now().minusDays(2)),
+                createAuditLog("admin", "ADMIN", "文章创作", "保存或发布文章", "POST", "/user/article/save",
+                        true, 34L, "操作执行成功", LocalDateTime.now().minusDays(2).plusMinutes(15)),
+                createAuditLog("linxi", "USER", "评论互动", "发表评论或楼中楼回复", "POST", "/api/comments",
+                        true, 12L, "评论发表成功", LocalDateTime.now().minusDays(1)),
+                createAuditLog("admin", "ADMIN", "文章管理", "切换文章置顶状态", "POST", "/admin/articles/" + a1.getId() + "/toggle-pin",
+                        true, 9L, "操作执行成功", LocalDateTime.now().minusHours(6))
+        ));
     }
 
     private User createUser(String username, String nickname, String email, Role role, String bio) {
@@ -358,5 +373,23 @@ public class DataInitializer implements CommandLineRunner {
         c.setApproved(true);
         c.setCreatedAt(time);
         return commentRepository.save(c);
+    }
+
+    private OperationLog createAuditLog(String operator, String role, String module, String action,
+                                        String method, String uri, boolean success, long costMs,
+                                        String detail, LocalDateTime time) {
+        OperationLog log = new OperationLog();
+        log.setOperator(operator);
+        log.setOperatorRole(role);
+        log.setModule(module);
+        log.setAction(action);
+        log.setRequestMethod(method);
+        log.setRequestUri(uri);
+        log.setClientIp("127.0.0.1");
+        log.setSuccess(success);
+        log.setCostMs(costMs);
+        log.setDetail(detail);
+        log.setCreatedAt(time);
+        return log;
     }
 }

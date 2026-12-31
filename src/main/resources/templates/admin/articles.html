@@ -11,7 +11,11 @@
     <section class="card">
         <div class="widget-title">
             <span>📝 全站文章与置顶管理</span>
-            <a th:href="@{/user/article/new}" class="btn btn-primary btn-sm">+ 发布新文章</a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a th:href="@{/admin/articles/export(status=${status},keyword=${keyword})}"
+                   class="btn btn-outline btn-sm">📥 导出 CSV 报表</a>
+                <a th:href="@{/user/article/new}" class="btn btn-primary btn-sm">+ 发布新文章</a>
+            </div>
         </div>
 
         <!-- 筛选与检索表单 -->

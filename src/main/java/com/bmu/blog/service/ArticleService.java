@@ -102,14 +102,28 @@ public class ArticleService {
     }
 
     public Page<Article> searchForAdmin(String statusStr, String keyword, int page, int size) {
-        ArticleStatus status = null;
+        ArticleStatus status = parseStatusOrNull(statusStr);
+        return articleRepository.searchForAdmin(status, keyword, PageRequest.of(Math.max(0, page), size));
+    }
+
+    /**
+     * 按筛选条件查询文章完整数据（预抓取作者、分类与标签集合，供后台 CSV 报表导出）
+     */
+    @Transactional(readOnly = true)
+    public List<Article> listForAdminExport(String statusStr, String keyword) {
+        ArticleStatus status = parseStatusOrNull(statusStr);
+        String cleanKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+        return articleRepository.listForAdminExport(status, cleanKeyword);
+    }
+
+    private ArticleStatus parseStatusOrNull(String statusStr) {
         if (statusStr != null && !statusStr.isBlank()) {
             try {
-                status = ArticleStatus.valueOf(statusStr.trim().toUpperCase());
+                return ArticleStatus.valueOf(statusStr.trim().toUpperCase());
             } catch (IllegalArgumentException ignored) {
             }
         }
-        return articleRepository.searchForAdmin(status, keyword, PageRequest.of(Math.max(0, page), size));
+        return null;
     }
 
     /**

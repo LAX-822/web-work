@@ -30,6 +30,9 @@
     <a th:href="@{/admin/announcements}" class="admin-nav-item" th:classappend="${adminTab == 'announcements'} ? 'active'">
         <span>📢</span><span>站点公告管理</span>
     </a>
+    <a th:href="@{/admin/logs}" class="admin-nav-item" th:classappend="${adminTab == 'logs'} ? 'active'">
+        <span>🛡</span><span>操作审计日志</span>
+    </a>
 
     <div style="border-top:1px solid #e2e8f0;margin-top:14px;padding-top:12px;">
         <a th:href="@{/}" class="admin-nav-item">

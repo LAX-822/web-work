@@ -47,6 +47,16 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
                                  @Param("kw") String keyword,
                                  Pageable pageable);
 
+    @Query("SELECT DISTINCT a FROM Article a " +
+            "LEFT JOIN FETCH a.author " +
+            "LEFT JOIN FETCH a.category " +
+            "LEFT JOIN FETCH a.tags " +
+            "WHERE (:status IS NULL OR a.status = :status) AND " +
+            "(:kw IS NULL OR :kw = '' OR LOWER(a.title) LIKE LOWER(CONCAT('%', :kw, '%'))) " +
+            "ORDER BY a.pinned DESC, a.createdAt DESC")
+    List<Article> listForAdminExport(@Param("status") ArticleStatus status,
+                                     @Param("kw") String keyword);
+
     long countByStatus(ArticleStatus status);
 
     long countByCategoryId(Long categoryId);

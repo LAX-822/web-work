@@ -1,5 +1,6 @@
 package com.bmu.blog.controller;
 
+import com.bmu.blog.annotation.LogOperation;
 import com.bmu.blog.dto.ArticleFormRequest;
 import com.bmu.blog.dto.ProfileUpdateRequest;
 import com.bmu.blog.entity.*;
@@ -104,6 +105,7 @@ public class UserCenterController {
      * 提交保存文章（发布或存草稿）
      */
     @PostMapping("/article/save")
+    @LogOperation(module = "文章创作", action = "保存或发布文章")
     public String saveArticle(@Valid @ModelAttribute("articleForm") ArticleFormRequest articleForm,
                               BindingResult bindingResult,
                               @ModelAttribute(name = "currentUser", binding = false) User currentUser,
@@ -131,6 +133,7 @@ public class UserCenterController {
      * 删除自己的文章
      */
     @PostMapping("/article/delete/{id}")
+    @LogOperation(module = "文章创作", action = "作者删除文章")
     public String deleteMyArticle(@PathVariable Long id,
                                   @ModelAttribute(name = "currentUser", binding = false) User currentUser,
                                   RedirectAttributes redirectAttributes) {
@@ -154,6 +157,7 @@ public class UserCenterController {
     }
 
     @PostMapping("/profile")
+    @LogOperation(module = "个人中心", action = "更新个人资料")
     public String updateProfile(@Valid @ModelAttribute("profileForm") ProfileUpdateRequest profileForm,
                                 BindingResult bindingResult,
                                 @ModelAttribute(name = "currentUser", binding = false) User currentUser,
@@ -173,6 +177,7 @@ public class UserCenterController {
     }
 
     @PostMapping("/password")
+    @LogOperation(module = "个人中心", action = "修改登录密码")
     public String updatePassword(@RequestParam String oldPassword,
                                  @RequestParam String newPassword,
                                  @RequestParam String confirmPassword,

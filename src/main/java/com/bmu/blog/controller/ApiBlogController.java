@@ -1,5 +1,6 @@
 package com.bmu.blog.controller;
 
+import com.bmu.blog.annotation.LogOperation;
 import com.bmu.blog.dto.ApiResponse;
 import com.bmu.blog.dto.CommentCreateRequest;
 import com.bmu.blog.dto.CommentViewDto;
@@ -85,6 +86,7 @@ public class ApiBlogController {
      * 文章详情页 Ajax 无刷新点赞（基于 HttpSession 防止同一会话重复刷赞）
      */
     @PostMapping("/articles/{id}/like")
+    @LogOperation(module = "读者互动", action = "点赞技术文章")
     @SuppressWarnings("unchecked")
     public ApiResponse<Integer> likeArticle(@PathVariable Long id, HttpSession session) {
         Set<Long> likedIds = (Set<Long>) session.getAttribute("LIKED_ARTICLES");
@@ -104,6 +106,7 @@ public class ApiBlogController {
      * Ajax 发表评论或楼中楼回复（含 Bean Validation 校验）
      */
     @PostMapping("/comments")
+    @LogOperation(module = "评论互动", action = "发表评论或楼中楼回复")
     public ResponseEntity<ApiResponse<CommentViewDto>> postComment(
             @Valid @RequestBody CommentCreateRequest req,
             BindingResult bindingResult,
@@ -132,6 +135,7 @@ public class ApiBlogController {
      * Ajax 无刷新删除评论
      */
     @DeleteMapping("/comments/{id}")
+    @LogOperation(module = "评论互动", action = "删除个人评论")
     public ResponseEntity<ApiResponse<Void>> deleteComment(
             @PathVariable Long id,
             @ModelAttribute(name = "currentUser", binding = false) User currentUser) {
@@ -148,6 +152,7 @@ public class ApiBlogController {
      * Ajax 上传封面图或用户头像
      */
     @PostMapping("/upload")
+    @LogOperation(module = "文件服务", action = "上传图片资源")
     public ResponseEntity<ApiResponse<String>> uploadImage(
             @RequestParam("file") MultipartFile file,
             @ModelAttribute(name = "currentUser", binding = false) User currentUser) throws IOException {
